@@ -1,0 +1,452 @@
+-- LocalScript: PlayerMovementUI (place in StarterPlayer -> StarterPlayerScripts)
+-- Use only in places you own / for learning. Not for cheating in other people's games.
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+-- Default safe values
+local defaultWalkSpeed = 16
+local defaultJumpPower = 50
+
+-- UI creation
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MovementControlGUI"
+screenGui.ResetOnSpawn = false
+screenGui.DisplayOrder = 50
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "Main"
+mainFrame.Size = UDim2.new(0, 360, 0, 220)
+mainFrame.Position = UDim2.new(0, 20, 0, 120)
+mainFrame.AnchorPoint = Vector2.new(0,0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(18,18,18)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = true
+mainFrame.Parent = screenGui
+
+local uiCorner = Instance.new("UICorner", mainFrame)
+uiCorner.CornerRadius = UDim.new(0, 10)
+
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, -16, 0, 34)
+title.Position = UDim2.new(0, 8, 0, 8)
+title.BackgroundTransparency = 1
+title.Text = "Movement Control"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = mainFrame
+
+-- Minimize button
+local minimizeBtn = Instance.new("TextButton")
+minimizeBtn.Name = "Minimize"
+minimizeBtn.Size = UDim2.new(0, 28, 0, 28)
+minimizeBtn.Position = UDim2.new(1, -36, 0, 8)
+minimizeBtn.BackgroundTransparency = 0
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(30,30,30)
+minimizeBtn.Text = "—"
+minimizeBtn.Font = Enum.Font.GothamBold
+minimizeBtn.TextSize = 18
+minimizeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+minimizeBtn.Parent = mainFrame
+Instance.new("UICorner", minimizeBtn).CornerRadius = UDim.new(0,6)
+
+-- Container for controls
+local container = Instance.new("Frame")
+container.Name = "Container"
+container.Size = UDim2.new(1, -16, 1, -56)
+container.Position = UDim2.new(0,8,0,44)
+container.BackgroundTransparency = 1
+container.Parent = mainFrame
+
+local function makeLabel(parent, text, ypos)
+	local lbl = Instance.new("TextLabel", parent)
+	lbl.Size = UDim2.new(1, 0, 0, 20)
+	lbl.Position = UDim2.new(0, 0, 0, ypos)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = text
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 14
+	lbl.TextColor3 = Color3.fromRGB(220,220,220)
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	return lbl
+end
+
+-- WalkSpeed
+makeLabel(container, "WalkSpeed (0 - 100)", 0)
+
+local wsFrame = Instance.new("Frame", container)
+wsFrame.Size = UDim2.new(1, 0, 0, 36)
+wsFrame.Position = UDim2.new(0, 0, 0, 24)
+wsFrame.BackgroundTransparency = 1
+
+local wsSliderBG = Instance.new("Frame", wsFrame)
+wsSliderBG.Size = UDim2.new(1, -80, 0, 12)
+wsSliderBG.Position = UDim2.new(0, 0, 0, 8)
+wsSliderBG.BackgroundColor3 = Color3.fromRGB(40,40,40)
+Instance.new("UICorner", wsSliderBG).CornerRadius = UDim.new(0,4)
+
+local wsFill = Instance.new("Frame", wsSliderBG)
+wsFill.Size = UDim2.new(16/100, 0, 1, 0) -- default 16
+wsFill.BackgroundColor3 = Color3.fromRGB(80,160,255)
+Instance.new("UICorner", wsFill).CornerRadius = UDim.new(0,4)
+
+local wsHandle = Instance.new("TextButton", wsSliderBG)
+wsHandle.Size = UDim2.new(0, 10, 1, 0)
+wsHandle.Position = UDim2.new(wsFill.Size.X.Scale, 0, 0, 0)
+wsHandle.BackgroundTransparency = 1
+wsHandle.Text = ""
+wsHandle.AutoButtonColor = false
+
+local wsValueLabel = Instance.new("TextLabel", wsFrame)
+wsValueLabel.Size = UDim2.new(0, 68, 1, 0)
+wsValueLabel.Position = UDim2.new(1, -68, 0, 0)
+wsValueLabel.BackgroundTransparency = 1
+wsValueLabel.Font = Enum.Font.GothamBold
+wsValueLabel.TextSize = 14
+wsValueLabel.TextColor3 = Color3.fromRGB(255,255,255)
+wsValueLabel.Text = "16"
+
+local wsToggle = Instance.new("TextButton", wsFrame)
+wsToggle.Size = UDim2.new(0, 64, 0, 24)
+wsToggle.Position = UDim2.new(1, -150, 0, 6)
+wsToggle.BackgroundColor3 = Color3.fromRGB(50,50,50)
+wsToggle.Text = "Enable"
+wsToggle.Font = Enum.Font.Gotham
+wsToggle.TextSize = 14
+wsToggle.TextColor3 = Color3.fromRGB(255,255,255)
+Instance.new("UICorner", wsToggle).CornerRadius = UDim.new(0,6)
+
+-- JumpPower
+makeLabel(container, "JumpPower (0 - 100)", 72)
+
+local jpFrame = Instance.new("Frame", container)
+jpFrame.Size = UDim2.new(1, 0, 0, 36)
+jpFrame.Position = UDim2.new(0, 0, 0, 96)
+jpFrame.BackgroundTransparency = 1
+
+local jpSliderBG = Instance.new("Frame", jpFrame)
+jpSliderBG.Size = UDim2.new(1, -80, 0, 12)
+jpSliderBG.Position = UDim2.new(0, 0, 0, 8)
+jpSliderBG.BackgroundColor3 = Color3.fromRGB(40,40,40)
+Instance.new("UICorner", jpSliderBG).CornerRadius = UDim.new(0,4)
+
+local jpFill = Instance.new("Frame", jpSliderBG)
+jpFill.Size = UDim2.new(50/100, 0, 1, 0) -- default 50
+jpFill.BackgroundColor3 = Color3.fromRGB(80,160,255)
+Instance.new("UICorner", jpFill).CornerRadius = UDim.new(0,4)
+
+local jpHandle = Instance.new("TextButton", jpSliderBG)
+jpHandle.Size = UDim2.new(0, 10, 1, 0)
+jpHandle.Position = UDim2.new(jpFill.Size.X.Scale, 0, 0, 0)
+jpHandle.BackgroundTransparency = 1
+jpHandle.Text = ""
+jpHandle.AutoButtonColor = false
+
+local jpValueLabel = Instance.new("TextLabel", jpFrame)
+jpValueLabel.Size = UDim2.new(0, 68, 1, 0)
+jpValueLabel.Position = UDim2.new(1, -68, 0, 0)
+jpValueLabel.BackgroundTransparency = 1
+jpValueLabel.Font = Enum.Font.GothamBold
+jpValueLabel.TextSize = 14
+jpValueLabel.TextColor3 = Color3.fromRGB(255,255,255)
+jpValueLabel.Text = "50"
+
+local jpToggle = Instance.new("TextButton", jpFrame)
+jpToggle.Size = UDim2.new(0, 64, 0, 24)
+jpToggle.Position = UDim2.new(1, -150, 0, 6)
+jpToggle.BackgroundColor3 = Color3.fromRGB(50,50,50)
+jpToggle.Text = "Enable"
+jpToggle.Font = Enum.Font.Gotham
+jpToggle.TextSize = 14
+jpToggle.TextColor3 = Color3.fromRGB(255,255,255)
+Instance.new("UICorner", jpToggle).CornerRadius = UDim.new(0,6)
+
+-- Invisibility
+makeLabel(container, "Invisible (local client)", 144)
+local invisFrame = Instance.new("Frame", container)
+invisFrame.Size = UDim2.new(1,0,0,28)
+invisFrame.Position = UDim2.new(0,0,0,168)
+invisFrame.BackgroundTransparency = 1
+
+local invisToggle = Instance.new("TextButton", invisFrame)
+invisToggle.Size = UDim2.new(0, 120, 1, 0)
+invisToggle.Position = UDim2.new(0, 0, 0, 0)
+invisToggle.BackgroundColor3 = Color3.fromRGB(50,50,50)
+invisToggle.Text = "Invisible: Off"
+invisToggle.Font = Enum.Font.Gotham
+invisToggle.TextSize = 14
+invisToggle.TextColor3 = Color3.fromRGB(255,255,255)
+Instance.new("UICorner", invisToggle).CornerRadius = UDim.new(0,6)
+
+-- State
+local state = {
+	wsEnabled = false,
+	wsValue = 16,
+	jpEnabled = false,
+	jpValue = 50,
+	invisible = false,
+	minimized = false
+}
+
+-- Functions to apply values safely to local character
+local function applyWalkSpeed(value)
+	local char = player.Character
+	if not char then return end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		-- clamp 0..100
+		local v = math.clamp(math.floor(value+0.5), 0, 100)
+		humanoid.WalkSpeed = v
+	end
+end
+
+local function applyJumpPower(value)
+	local char = player.Character
+	if not char then return end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local v = math.clamp(math.floor(value+0.5), 0, 100)
+		-- Some avatars use JumpPower property, some older use JumpHeight; we'll set JumpPower
+		pcall(function()
+			humanoid.JumpPower = v
+		end)
+	end
+end
+
+local invisibleDescendants = {}
+
+local function setInvisible(on)
+	local char = player.Character
+	if not char then return end
+	-- store original properties so we can restore
+	if on then
+		invisibleDescendants = {}
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				invisibleDescendants[part] = {
+					Transparency = part.Transparency,
+					CanCollide = part.CanCollide
+				}
+				part.Transparency = 1
+				part.CanCollide = false
+			elseif part:IsA("Decal") or part:IsA("Texture") then
+				invisibleDescendants[part] = {Transparency = part.Transparency}
+				part.Transparency = 1
+			elseif part:IsA("ParticleEmitter") or part:IsA("Trail") then
+				-- disable emitters locally if possible (some may be server-controlled)
+				invisibleDescendants[part] = {Enabled = part.Enabled}
+				part.Enabled = false
+			end
+		end
+	else
+		-- restore stored values
+		for obj, props in pairs(invisibleDescendants) do
+			if obj and obj.Parent then
+				for k,v in pairs(props) do
+					if pcall(function() obj[k] = v end) then
+						-- ok
+					end
+				end
+			end
+		end
+		invisibleDescendants = {}
+	end
+end
+
+-- Helpers for slider drag
+local function setupSlider(bg, fill, handle, valueLabel, initial)
+	local dragging = false
+	local maxValue = 100
+	local function updateFromInput(x)
+		local rel = math.clamp((x - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1)
+		fill.Size = UDim2.new(rel, 0, 1, 0)
+		handle.Position = UDim2.new(fill.Size.X.Scale, 0, 0, 0)
+		local val = math.floor(rel * maxValue + 0.5)
+		valueLabel.Text = tostring(val)
+		return val
+	end
+
+	handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+		end
+	end)
+	handle.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = false
+		end
+	end)
+
+	bg.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			local val = updateFromInput(input.Position.X)
+			return val
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		if dragging then
+			local mouse = player:GetMouse()
+			if mouse then
+				local val = updateFromInput(mouse.X)
+				-- apply quickly for immediate feel
+				if valueLabel == wsValueLabel then
+					state.wsValue = val
+					if state.wsEnabled then applyWalkSpeed(state.wsValue) end
+				else
+					state.jpValue = val
+					if state.jpEnabled then applyJumpPower(state.jpValue) end
+				end
+			end
+		end
+	end)
+
+	-- initial
+	local rel = math.clamp(initial / maxValue, 0, 1)
+	fill.Size = UDim2.new(rel, 0, 1, 0)
+	handle.Position = UDim2.new(fill.Size.X.Scale, 0, 0, 0)
+	valueLabel.Text = tostring(initial)
+end
+
+-- Wire sliders
+setupSlider(wsSliderBG, wsFill, wsHandle, wsValueLabel, state.wsValue)
+setupSlider(jpSliderBG, jpFill, jpHandle, jpValueLabel, state.jpValue)
+
+-- Toggles
+wsToggle.MouseButton1Click:Connect(function()
+	state.wsEnabled = not state.wsEnabled
+	if state.wsEnabled then
+		wsToggle.Text = "Disable"
+		wsToggle.BackgroundColor3 = Color3.fromRGB(80,160,255)
+		applyWalkSpeed(state.wsValue)
+	else
+		wsToggle.Text = "Enable"
+		wsToggle.BackgroundColor3 = Color3.fromRGB(50,50,50)
+		-- restore default
+		applyWalkSpeed(defaultWalkSpeed)
+	end
+end)
+
+jpToggle.MouseButton1Click:Connect(function()
+	state.jpEnabled = not state.jpEnabled
+	if state.jpEnabled then
+		jpToggle.Text = "Disable"
+		jpToggle.BackgroundColor3 = Color3.fromRGB(80,160,255)
+		applyJumpPower(state.jpValue)
+	else
+		jpToggle.Text = "Enable"
+		jpToggle.BackgroundColor3 = Color3.fromRGB(50,50,50)
+		applyJumpPower(defaultJumpPower)
+	end
+end)
+
+invisToggle.MouseButton1Click:Connect(function()
+	state.invisible = not state.invisible
+	if state.invisible then
+		invisToggle.Text = "Invisible: On"
+		invisToggle.BackgroundColor3 = Color3.fromRGB(80,160,255)
+		setInvisible(true)
+	else
+		invisToggle.Text = "Invisible: Off"
+		invisToggle.BackgroundColor3 = Color3.fromRGB(50,50,50)
+		setInvisible(false)
+	end
+end)
+
+-- Minimize behavior
+local minimizedBar
+local function createMinimizedBar()
+	if minimizedBar and minimizedBar.Parent then return end
+	minimizedBar = Instance.new("Frame", screenGui)
+	minimizedBar.Name = "MinBar"
+	minimizedBar.Size = UDim2.new(0, 140, 0, 36)
+	minimizedBar.Position = mainFrame.Position + UDim2.new(0, 0, 0, 0)
+	minimizedBar.BackgroundColor3 = Color3.fromRGB(22,22,22)
+	local c = Instance.new("UICorner", minimizedBar)
+	c.CornerRadius = UDim.new(0,8)
+
+	local label = Instance.new("TextLabel", minimizedBar)
+	label.Size = UDim2.new(1, -40, 1, 0)
+	label.Position = UDim2.new(0, 8, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 14
+	label.Text = "Movement Control"
+	label.TextColor3 = Color3.fromRGB(220,220,220)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+
+	local openBtn = Instance.new("TextButton", minimizedBar)
+	openBtn.Size = UDim2.new(0, 28, 0, 28)
+	openBtn.Position = UDim2.new(1, -36, 0, 4)
+	openBtn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+	openBtn.Text = "▢"
+	openBtn.Font = Enum.Font.GothamBold
+	openBtn.TextSize = 16
+	openBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	Instance.new("UICorner", openBtn).CornerRadius = UDim.new(0,6)
+
+	openBtn.MouseButton1Click:Connect(function()
+		if minimizedBar then
+			minimizedBar:Destroy()
+			minimizedBar = nil
+		end
+		mainFrame.Visible = true
+		state.minimized = false
+	end)
+end
+
+minimizeBtn.MouseButton1Click:Connect(function()
+	if not state.minimized then
+		-- hide main and show small bar
+		mainFrame.Visible = false
+		createMinimizedBar()
+		state.minimized = true
+	else
+		-- restore
+		if minimizedBar then minimizedBar:Destroy() end
+		minimizedBar = nil
+		mainFrame.Visible = true
+		state.minimized = false
+	end
+end)
+
+-- When character respawns, reapply settings
+local function onCharacterAdded(char)
+	-- small delay
+	wait(0.1)
+	if state.wsEnabled then
+		applyWalkSpeed(state.wsValue)
+	end
+	if state.jpEnabled then
+		applyJumpPower(state.jpValue)
+	end
+	if state.invisible then
+		-- give short wait for all parts to load
+		wait(0.2)
+		setInvisible(true)
+	end
+end
+
+player.CharacterAdded:Connect(onCharacterAdded)
+if player.Character then
+	spawn(function() onCharacterAdded(player.Character) end)
+end
+
+-- Cleanup on leaving
+player.AncestryChanged:Connect(function(_, parent)
+	if not parent then
+		-- attempt to restore before exiting
+		applyWalkSpeed(defaultWalkSpeed)
+		applyJumpPower(defaultJumpPower)
+		setInvisible(false)
+	end
+end)
+
+-- End of script
